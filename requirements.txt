@@ -1,0 +1,38 @@
+# The versions we ran. `uv pip install -r requirements.txt -e .` (README, Setup) installs them together with
+# DiffSynth-Studio from pyproject.toml, so these pins also hold for its dependencies. pyproject.toml lists the packages
+# without versions; this file says which versions work and why each pin exists.
+
+# Newer torch, accelerate and peft releases break DiffSynth-Studio 2.1.8's imports (the commit pyproject.toml pins), so
+# these four stay at the release we tested. torchvision 0.27.1 is the build for torch 2.12.1.
+torch==2.12.1
+torchvision==0.27.1
+accelerate==1.13.0
+peft==0.18.1
+
+# diffusers (the Wan VAE in mixer/latent_resizer.py) and transformers (T5, the labelling models) are pinned to the
+# versions of the fresh-environment run that this release was verified with. We have no record of a newer release
+# breaking them; loosen these two first if they clash with another package.
+diffusers==0.39.0
+transformers==4.57.6
+
+# Not pinned: anything recent works.
+# torchdata (0.8 or newer) is needed by accelerate's stateful data loader, which the training steps use.
+torchdata>=0.8
+pandas
+numpy
+pyyaml
+pillow
+imageio
+imageio-ffmpeg
+opencv-python
+matplotlib
+scipy
+lpips
+einops
+safetensors
+tqdm
+huggingface_hub
+modelscope
+
+# DeepSpeed is the `train` extra and is installed on its own (README, Setup, step 4): it builds against the installed
+# torch. The version we ran: deepspeed==0.19.7 (with hjson==3.1.0 and py-cpuinfo==9.0.0, installed with --no-deps, followed by `uv pip install pydantic msgpack ninja psutil`, the rest of its dependencies).

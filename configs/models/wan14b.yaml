@@ -1,0 +1,20 @@
+# Wan2.1-T2V-14B at 704x1280. `--model 14b` (the default) of every command line reads this file
+# (mpeg_diffusion/config.py, ModelPreset); an explicit flag overrides a value.
+name: 14b
+model_id: Wan-AI/Wan2.1-T2V-14B
+# Not 720: each low-res token is 2x2 high-res tokens, so height / 16 must be even (720 / 16 = 45). 704x1280 is 720p's
+# width with 16 rows cropped; the low-res track is 352x640 and the block grid [21, 22, 40] (480x832: [21, 15, 26]).
+height: 704
+width: 1280
+dim: 5120            # the DiT width: the input width of the object head
+object_layer: 16     # the object head reads this block's output: 12 of 30 on 1.3B, the same depth of 40 here
+head_step: 25        # the denoising step the heads read; also inference's default --switch_step
+kv_map_type: average_delta   # exact 2x2 average / copy plus a low-rank correction
+kv_map_rank: 1024
+seed: 0              # inference's default seed
+mixer_window: 3      # latent frames the mixer decodes per training step; 6 peaks at ~78 GiB at 480, and 704 has 2.3x the pixels
+# Step 4 as we ran it: the GPUs, the steps per GPU count and the save / preview intervals (the scripts scale them to
+# the GPUs you have, so the same clips are seen).
+tune:
+  full: {gpus: 64, steps: 1250, save_steps: 250, preview_steps: 100}
+  lora: {gpus: 32, steps: 2500, save_steps: 250, preview_steps: 500}   # 2500 x 32 = the 1.3B run's 10000 x 8 clips

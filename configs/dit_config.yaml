@@ -1,0 +1,46 @@
+# MPEG Diffusion on Wan2.1-T2V-1.3B: LoRA + K/V-map fine-tuning (python -m mpeg_diffusion.train.dit).
+# Only the settings this run uses. Every other argument keeps its default (mpeg_diffusion/train/args.py).
+# Keys are flag names without "--".
+
+# ============================================================================
+# Run settings: change these per run.
+# ============================================================================
+kv_maps_checkpoint: work/wan_1_3b/kv_fit_all_t   # required: the K/V maps start from this fit
+kv_maps_lr: null            # learning rate of the K/V maps; the LoRA uses learning_rate
+kv_map_type: null            # linear or average_delta; null: the --model preset's (linear on 1.3B, average_delta on 14B)
+kv_map_rank: null             # average_delta only; null: the --model preset's (1024 on 14B)
+res_embedding: false          # true: learnable, zero-init 480/240 embedding on every token
+latent_head: work/wan_1_3b/hr_predictor/for_training/head.safetensors   # required: training masks are each frame's top 25% of blocks by this head
+resume_from_checkpoint: null  # <output_path>/step-N.safetensors, also restores optimizer, step, data position and RNG
+
+# ============================================================================
+# Fixed setup: set once, then change only on purpose.
+# ============================================================================
+# Data
+dataset_base_path: data/openhumanvid   # CSV-listed clips (mpeg_diffusion/clips.py); scripts/ pass $DATA_PATH
+num_frames: 81   # height, width and the model files come from the model preset (model: 14b or 1.3b, --opts model=...)
+dataset_num_workers: 8
+
+# Model and LoRA
+lora_base_model: dit
+lora_target_modules: "q,k,v,o,ffn.0,ffn.2"
+lora_rank: 32
+
+# Training
+learning_rate: 1.0e-4
+lr_warmup_steps: 0            # linear lr warmup over the first N steps; 0: none
+max_training_steps: 10000     # the paper's length; also stops at the end of one epoch
+use_gradient_checkpointing: true
+find_unused_parameters: true
+seed: 42                      # seeds every process and the data order
+
+# Saving and logging
+save_steps: 500               # required: saves the weights and the resume state every N steps
+log_video_steps: 500          # sample-video cadence; 0 disables
+mixer_ckpt: work/wan_1_3b/mixer/mixer.safetensors   # step 3's mixer; decodes the preview videos
+remove_prefix_in_ckpt: "pipe.dit."
+use_wandb: false
+wandb_project: mpeg-diffusion-video
+sample_num_inference_steps: 50   # preview videos use the same steps as inference
+output_path: work/dit/lora_rank32   # one folder per run
+wandb_run_name: null                                   # null lets wandb pick a name

@@ -1,0 +1,39 @@
+# Latent mixer training on head masks (mpeg_diffusion/mixer/train.py).
+# 4000 steps at batch 8 (one 8-GPU node).
+# Keys are flag names without "--"; every other train.py argument keeps its default (the defaults are these values).
+# Per-run differences go in --opts (scripts/3_train_mixer.sh passes the paths).
+
+# ============================================================================
+# Validation and logging
+# ============================================================================
+val_cache_dir: work/mixer_cache_val   # create_training_data.py --validation output; null skips validation and videos
+val_every: 500
+num_val_clips: 64
+wandb_project: null   # a project name turns wandb on
+wandb_name: null      # null lets wandb pick a name
+
+# ============================================================================
+# Data and output
+# ============================================================================
+cache_dir: work/mixer_cache
+latent_head: work/wan_1_3b/hr_predictor/for_training/head.safetensors   # step 2's head: each frame's top 25% of blocks on the clip's latent_480, as the DiT trains
+out_dir: checkpoints/mixer_head   # not checkpoints/mixer, the mixer inference loads
+
+# ============================================================================
+# Training
+# ============================================================================
+train_upscaler: true     # the upscaler's learned layers too, at upscaler_lr
+steps: 4000
+lr: 1.0e-4
+upscaler_lr: 2.0e-5      # with train_upscaler only; lower than lr, the upscaler starts trained
+warmup: 500
+grad_clip: 0.5
+ema: 0.999
+# window (latent frames decoded per step), height and width are not set here: the model preset gives them (model:
+# 1.3b or 14b, passed as --opts model=...; the scripts do). Set window to override its value.
+latent_weight: 0.5
+lpips_weight: 0.1
+edge_weight: 4.0
+seed: 0
+log_every: 50
+save_every: 500

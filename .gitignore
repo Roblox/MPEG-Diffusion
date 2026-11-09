@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+/build/
+/.venv/
+.ruff_cache/
+
+# Large and generated files. Every pattern is anchored to the repo root, so tracked files such as
+# requirements.txt or configs/sample_prompts.txt are not caught.
+
+# $WORKDIR: clip caches, K/V statistics, labels, run outputs, the 14B DiT
+/work
+# downloaded Wan weights (scripts/0_setup_model.sh)
+/models
+# mixed-res-dit resizers (checkpoints/resizer/) and trained mixers
+/checkpoints
+# inference outputs
+/outputs
+# training clips (DATA_PATH)
+/data
+
+# Misc
+.ipynb_checkpoints/
+wandb/

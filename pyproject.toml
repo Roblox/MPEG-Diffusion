@@ -1,0 +1,69 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mpeg-diffusion"
+version = "0.1.0"
+description = "Mixed-resolution video diffusion: a head picks high-res blocks, K/V maps join the two resolutions, a latent mixer merges them before decoding."
+readme = "README.md"
+# Tested: an import of every module on 3.10, 3.12, 3.13 and 3.14 (torch 2.12.1, DiffSynth-Studio 7686e54d);
+# the GPU golden run (bit-exact outputs of every pipeline stage) on 3.14.3 only. 3.15 is untested.
+requires-python = ">=3.10,<3.15"
+license = { file = "LICENSE" }
+# Floors only. requirements.txt holds the exact versions we ran, and says why each one is pinned.
+dependencies = [
+    # The commit we ran (version 2.1.8). mpeg_diffusion/wan/ rebinds its internals, so a newer one may break.
+    "diffsynth @ git+https://github.com/modelscope/DiffSynth-Studio@7686e54d41d25c0e8ed5f1318acc23b6bb832654",
+    "torch",
+    "torchvision",
+    "transformers",
+    "accelerate",
+    "torchdata>=0.8",
+    "peft",
+    "diffusers",
+    "einops",
+    "safetensors",
+    "huggingface_hub",
+    "modelscope",
+    "lpips",
+    "numpy",
+    "scipy",
+    "pandas",
+    "pyyaml",
+    "pillow",
+    "imageio",
+    "imageio-ffmpeg",
+    "opencv-python",
+    "matplotlib",
+    "tqdm",
+]
+
+[project.optional-dependencies]
+# Full fine-tuning of the DiT (scripts/4_train_mpeg_diffusion.sh with TUNE=full): DeepSpeed ZeRO-2.
+train = ["deepspeed"]
+# Logging steps 3 and 4 to Weights & Biases (WANDB=1).
+wandb = ["wandb"]
+dev = ["ruff", "shellcheck-py"]
+
+[project.scripts]
+mpeg-diffusion-inference = "mpeg_diffusion.inference.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["mpeg_diffusion*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = [".venv", "work", "models", "checkpoints", "data", "outputs"]
+
+[tool.ruff.lint]
+select = ["F", "E", "I", "B", "N"]
+ignore = [
+    "N812",  # `import torch.nn.functional as F` is the PyTorch convention
+    "N806",  # math names inside functions: S (subject label), W (weight matrix), A, X, L
+    "B905",  # zip(strict=...) would turn a silent truncation into an error: a behaviour change
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["mpeg_diffusion"]

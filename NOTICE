@@ -1,0 +1,53 @@
+MPEG Diffusion
+Copyright 2026 Roblox Corporation
+
+Third-party notices
+===================
+
+Code adapted from other projects
+--------------------------------
+
+DiffSynth-Studio
+  https://github.com/modelscope/DiffSynth-Studio
+  Copyright 2023 Zhongjie Duan
+  Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
+  Portions of mpeg_diffusion/wan/, mpeg_diffusion/train/, and mpeg_diffusion/inference/args.py are adapted from
+  DiffSynth-Studio and modified for mixed-resolution generation (pipeline, DiT attention, loss, training loop, and
+  CLI arguments).
+
+mixed-res-dit
+  https://github.com/cvlab-stonybrook/mixed-res-dit
+  mpeg_diffusion/mixer/latent_resizer.py is a restructured version of its wan/resizer_wan.py, and loads
+  its pretrained checkpoints (ckpt.zip, downloaded separately). Licensed under the MIT License:
+
+    MIT License
+
+    Copyright (c) 2026 CVLab@StonyBrook
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
+Models used at runtime (downloaded separately, not included in this repository)
+-------------------------------------------------------------------------------
+
+  Wan2.1-T2V-1.3B, Wan2.1-T2V-14B (Wan-AI)  Apache-2.0    https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B
+  Qwen2.5-7B-Instruct (Qwen)               Apache-2.0    https://huggingface.co/Qwen/Qwen2.5-7B-Instruct
+  Grounding DINO base (IDEA Research)      Apache-2.0    https://huggingface.co/IDEA-Research/grounding-dino-base
+  SAM 2.1 hiera-large (Meta)               Apache-2.0    https://huggingface.co/facebook/sam2.1-hiera-large
+  mixed-res-dit resizer checkpoints        MIT           https://github.com/cvlab-stonybrook/mixed-res-dit
+  LPIPS (Richard Zhang et al.)             BSD-2-Clause  https://github.com/richzhang/PerceptualSimilarity

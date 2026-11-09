@@ -1,0 +1,18 @@
+# Wan2.1-T2V-1.3B at 480x832. `--model 1.3b` of every command line reads this file (mpeg_diffusion/config.py,
+# ModelPreset); an explicit flag overrides a value.
+name: 1.3b
+model_id: Wan-AI/Wan2.1-T2V-1.3B
+height: 480
+width: 832
+dim: 1536            # the DiT width: the input width of the object head
+object_layer: 12     # the object head reads this block's output (12 of 30)
+head_step: 40        # the denoising step the heads read; also inference's default --switch_step
+kv_map_type: linear  # the full linear K/V maps
+kv_map_rank: null    # only average_delta has a rank
+seed: 1              # inference's default seed
+mixer_window: 6      # latent frames the mixer decodes per training step; 6 peaks at ~78 GiB
+# Step 4 as we ran it: the GPUs, the steps per GPU count and the save / preview intervals (the scripts scale them to
+# the GPUs you have, so the same clips are seen).
+tune:
+  full: {gpus: 64, steps: 1250, save_steps: 250, preview_steps: 100}
+  lora: {gpus: 8, steps: 10000, save_steps: 500, preview_steps: 500}
