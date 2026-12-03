@@ -1,5 +1,7 @@
 # MPEG Diffusion: Mixed-Resolution Video Generation
 
+[Paper (arXiv:2611.12069)](https://arxiv.org/abs/2611.12069) | [Project Page](https://dennismenn.github.io/mpeg-diffusion/) | [Weights (Hugging Face)](https://huggingface.co/Roblox/mpeg-diffusion)
+
 MPEG Diffusion is a mixed-resolution method for video diffusion transformers: it generates high-resolution tokens in the subject region and low-resolution tokens everywhere else. During denoising, a lightweight prediction head picks the subject region as the high-resolution blocks, per-block K/V projection maps let the two resolutions attend to each other, and a latent mixer merges both tracks into one full-resolution latent before VAE decoding.
 
 This repository implements it on Wan2.1-T2V-14B at 704x1280 (352x640 low resolution) and Wan2.1-T2V-1.3B at 480x832 (240x416 low resolution).
@@ -94,6 +96,18 @@ See [`docs/reference.md`](docs/reference.md) for script environment variables, d
 - [Wan 2.1](https://github.com/Wan-Video/Wan2.1) for the base text-to-video diffusion models.
 - [DiffSynth-Studio](https://github.com/modelscope/DiffSynth-Studio) for the model and training framework adapted in `mpeg_diffusion/`.
 - [Qwen2.5-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct), [Grounding DINO](https://github.com/IDEA-Research/GroundingDINO), and [SAM 2](https://github.com/facebookresearch/sam2) for the subject extraction and segmentation pipeline in step 5.
+
+## Citation
+
+```bibtex
+@article{menn2026mpegdiffusion,
+  title   = {MPEG-Diffusion: Mixed-Resolution Video Generation},
+  author  = {Menn, Dennis and Gu, Tianpei and He, Guande and {V S}, Aryan and Song, Yanke and
+             Liu, Nan and Xie, Desai and Huang, Xun and Xu, Chenfeng and Marculescu, Diana},
+  journal = {arXiv preprint arXiv:2611.12069},
+  year    = {2026}
+}
+```
 
 ## License
 
