@@ -1,0 +1,224 @@
+name: Security Scans
+
+permissions: read-all
+
+on: 
+  workflow_call:
+    inputs:
+      skip-ossf:
+        description: Run OSSF Scorecard analysis
+        type: boolean
+        default: false
+        required: false
+      checkov-fail: 
+        description: If true, fail checkov builds on error
+        type: boolean
+        default: true
+        required: false
+      checkov-skip-checks:
+        description: Comma separated list of checkov checks to skip
+        type: string
+        default: "CKV2_GHA_1"
+        required: false
+      gitleaks-baseline-path:
+        description: >
+          Path (relative to repo root) to a Gitleaks baseline JSON file.
+          Findings already present in the baseline are suppressed, allowing
+          previously-rotated secrets to be ignored without disabling the scan.
+          Generate with: ./gitleaks detect --report-format json --report-path .gitleaks-baseline.json
+        type: string
+        default: ""
+        required: false
+      gitleaks-config-path:
+        description: >
+          Path (relative to repo root) to a .gitleaks.toml config file.
+          Must include [extend] useDefault = true to inherit all built-in
+          detection rules. Only use this to add allowlist entries; omitting
+          useDefault = true will silently disable all default detection rules.
+        type: string
+        default: ""
+        required: false
+      gitleaks-soft-fail:
+        description: >
+          If true, Gitleaks findings are reported but do not fail the build.
+          Useful for initial rollout or audit-only mode.
+        type: boolean
+        default: false
+        required: false
+    secrets:
+      GITLEAKS_LICENSE:
+        description: GitLeaks organization license key
+        required: true
+      ROBLOX_SEMGREP_GHC_POC_APP_TOKEN:
+        description: Semgrep API Token
+        required: true
+  
+  pull_request:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  ossf-analysis:
+    name: Open SSF Scorecard analysis
+    if: ${{ !inputs.skip-ossf }}
+    runs-on: ubuntu-latest
+    permissions:
+      # Needed if using Code scanning alerts
+      security-events: write
+      # Needed for GitHub OIDC token if publish_results is true
+      id-token: write
+      contents: read
+
+    steps:
+      - name: "Checkout code"
+        uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744
+        with:
+          persist-credentials: false
+
+      - name: "Run analysis"
+        uses: Roblox-ActionsCache/ossf-scorecard-action@dc50aa9510b46c811795eb24b2f1ba02a914e534 # v2.3.3
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          # (Optional) fine-grained personal access token. Uncomment the `repo_token` line below if:
+          # - you want to enable the Branch-Protection check on a *public* repository, or
+          # To create the PAT, follow the steps in https://github.com/ossf/scorecard-action#authentication-with-fine-grained-pat-optional.
+          # repo_token: ${{ secrets.SCORECARD_TOKEN }}
+
+          # Publish the results for public repositories to enable scorecard badges. For more details, see
+          # https://github.com/ossf/scorecard-action#publishing-results.
+          # For private repositories, `publish_results` will automatically be set to `false`, regardless
+          # of the value entered here.
+          publish_results: true
+      
+      # Upload the results as artifacts (optional). Commenting out will disable uploads of run results in SARIF
+      # format to the repository Actions tab.
+      - name: "Upload artifact"
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.1.6
+        with:
+          name: OSSF Results
+          path: results.sarif
+          retention-days: 5
+
+  semgrep-scan:
+    name: Run Semgrep Scans
+    runs-on: ubuntu-latest
+    container:
+      # A Docker image with Semgrep installed. Do not change this.
+      image: returntocorp/semgrep
+
+    if: (github.actor != 'dependabot[bot]')
+    steps:
+        # Fetch project source
+      - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744
+      - run: semgrep ci
+        env:
+          # Add the rules that Semgrep uses by setting the SEMGREP_RULES environment variable. 
+          SEMGREP_APP_TOKEN: ${{ secrets.ROBLOX_SEMGREP_GHC_POC_APP_TOKEN }}
+
+  checkov-scan:
+    name: Run Checkov Scans
+    runs-on: ubuntu-latest
+
+    steps:
+      # Checks-out your repository under $GITHUB_WORKSPACE, so follow-up steps can access it
+      - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744
+
+      - name: Checkov GitHub Action
+        uses: Roblox-ActionsCache/bridgecrewio-checkov-action@d5cf7815e6ec033e990dc1d66c346983339a912b #v12.2777.0 
+        with:
+          # This will add both a CLI output to the console and create a results.sarif file
+          output_format: sarif
+          output_file_path: console,results.sarif
+          soft_fail: ${{ !inputs.checkov-fail }}
+          skip_check: ${{ inputs.checkov-skip-checks }}
+
+      - name: "Upload artifact"
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.1.6
+        with:
+          name: Checkov Results
+          path: results.sarif
+          retention-days: 5
+  
+  gitleaks-scan-pr:
+    name: Run Gitleaks Scan PR
+    runs-on: ubuntu-latest
+    if: github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744
+        with:
+          fetch-depth: 0
+      # - uses: Roblox-ActionsCache/gitleaks-gitleaks-action@44c470ffc35caa8b1eb3e8012ca53c2f9bea4eb5 #2.3.6
+      #   env:
+      #     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      #     GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE}}
+      - run: |
+              curl -L -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.21.0/gitleaks_8.21.0_linux_x64.tar.gz && \
+              tar -xf gitleaks.tar.gz && \
+              rm gitleaks.tar.gz LICENSE README.md
+
+              EXTRA_FLAGS="--no-git"
+
+              if [ -n "${{ inputs.gitleaks-config-path }}" ]; then
+                if ! grep -q "useDefault" "${{ inputs.gitleaks-config-path }}"; then
+                  echo "::error::gitleaks-config-path '${{ inputs.gitleaks-config-path }}' is missing [extend] useDefault = true. This would disable all built-in detection rules."
+                  exit 1
+                fi
+                EXTRA_FLAGS="$EXTRA_FLAGS --config ${{ inputs.gitleaks-config-path }}"
+              fi
+
+              if [ -n "${{ inputs.gitleaks-baseline-path }}" ]; then
+                EXTRA_FLAGS="$EXTRA_FLAGS --baseline-path ${{ inputs.gitleaks-baseline-path }}"
+              fi
+
+              if [ "${{ inputs.gitleaks-soft-fail }}" = "true" ]; then
+                EXTRA_FLAGS="$EXTRA_FLAGS --exit-code 0"
+              fi
+
+              ./gitleaks detect -v $EXTRA_FLAGS
+    
+  gitleaks-scan-main:
+    name: Run Gitleaks Scan Main
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744
+        with:
+          fetch-depth: 0
+      - run: |
+              curl -L -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.21.0/gitleaks_8.21.0_linux_x64.tar.gz && \
+              tar -xf gitleaks.tar.gz && \
+              rm gitleaks.tar.gz LICENSE README.md
+
+              EXTRA_FLAGS=""
+
+              if [ -n "${{ inputs.gitleaks-config-path }}" ]; then
+                if ! grep -q "useDefault" "${{ inputs.gitleaks-config-path }}"; then
+                  echo "::error::gitleaks-config-path '${{ inputs.gitleaks-config-path }}' is missing [extend] useDefault = true. This would disable all built-in detection rules."
+                  exit 1
+                fi
+                EXTRA_FLAGS="$EXTRA_FLAGS --config ${{ inputs.gitleaks-config-path }}"
+              fi
+
+              if [ -n "${{ inputs.gitleaks-baseline-path }}" ]; then
+                EXTRA_FLAGS="$EXTRA_FLAGS --baseline-path ${{ inputs.gitleaks-baseline-path }}"
+              fi
+
+              if [ "${{ inputs.gitleaks-soft-fail }}" = "true" ]; then
+                EXTRA_FLAGS="$EXTRA_FLAGS --exit-code 0"
+              fi
+
+              ./gitleaks detect -v $EXTRA_FLAGS
+
+  syft-repo-sbom:
+    name: Syft Software Bill of Materials
+    runs-on: ubuntu-latest
+    steps: 
+      - uses: Roblox-ActionsCache/anchore-sbom-action@e8d2a6937ecead383dfe75190d104edd1f9c5751  #v0.16.0
+        with:
+          path: . 
+      - uses: Roblox-ActionsCache/anchore-sbom-action/publish-sbom@e8d2a6937ecead383dfe75190d104edd1f9c5751 #v0.16.0
+        with:
+          sbom-artifact-match: ".*\\.spdx$"
